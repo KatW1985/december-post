@@ -78,6 +78,3 @@ npx wrangler pages dev . --kv CARDS
 ```
 
 `--kv CARDS` 使用本地 KV 模拟，可直接验证创建与读取链路。
-# december-post
-
-December Post 单页网站，使用 index.html 构建。
