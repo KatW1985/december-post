@@ -1,80 +1,48 @@
-# 圣诞新愿 V24 · 短链接系统
+# December Post / 圣诞新愿 · V33 生产环境替换交接
 
-在 V23 单页贺卡（`index.html`，11,020,697 bytes）基础上新增 Cloudflare Pages Functions + Workers KV 短链接，**未重写页面、未改动美术素材与动画**。
+## 交接目标
+将已确认的 V33 前端效果更新至用户现有网站：
+https://december-post-alf.pages.dev/
 
-## 1. 目录结构
+本压缩包内的 index.html 是用户确认的 V33 文件的原始字节，已更名为静态站点入口。音乐、字体、图片和信封分层均嵌入 HTML，不需要另行上传这些素材。无需从头重建网站或创建新项目。
 
-```
-December-Post-V24-Short-Links/
-├── index.html              # V23 定向修改版（新增短链接运行时，其余逻辑原样保留）
-├── _routes.json            # 仅 /api/cards 与 /c/* 走 Functions，首页静态资源不消耗函数请求
-├── functions/
-│   ├── api/cards.js        # POST 创建贺卡记录
-│   └── c/[id].js           # GET 短链接入口，服务端注入 saved 节点
-└── README.md
-```
+## 文件
+- index.html：V33 完整双语前端（制作端和收件端均在同一个 HTML）。
+- REPLACE-README.md：本交接说明，仅供操作 agent 使用，不需要部署到网站。
+- SHA256SUMS.txt：入口文件校验，可用于核对解压结果。
 
-## 2. 云端配置（一次性）
+## 重要：不要直接覆盖整个生产项目
+这份独立预览仍使用旧的长链接回退方案（#card=...），没有联网短链接 API 代码。线上项目之前规划过短链接方案，实际已部署的实现需要在当前生产文件/仓库中核实；本包未包含或修改任何生产后端。
+若生产环境已经启用短链接，**必须把线上短链接的前端调用与收件人初始化逻辑合并进 V33，再发布**，而不是未经检查直接覆盖 index.html。不得删除现有 Pages Functions、KV/数据库、路由、环境变量、重写规则、域名设置或已有贺卡记录。
 
-1. Cloudflare Dashboard → Storage & Databases → Workers KV → 创建 namespace `DECEMBER_CARDS`。
-2. Pages 项目 `december-post` → Settings → Bindings → Add → KV namespace：
-   - Variable name：`CARDS`
-   - KV namespace：`DECEMBER_CARDS`
-   - Environment：Production
-   - 预览环境建议另建 `DECEMBER_CARDS_PREVIEW`，绑定到 Preview 的 `CARDS`。
-3. 绑定后必须重新部署才生效。
-4. Git 集成保持现状：Framework preset = None，Build command 留空（界面强制填写时用 `exit 0`），Build output directory = `.`，Root directory 沿用现有设置。`functions/` 与 `_routes.json` 放在项目根目录，不使用 Dashboard 拖拽上传。
+## 操作步骤
+1. 确认当前网站使用的实际部署项目（原 Cloudflare Pages 项目或用户后来迁移到的平台）和当前线上源代码，确认生产站地址及最新版本。
+2. 备份生产入口、仓库版本和部署配置，记录可回滚的版本号；保存现有短链接及数据读取路径，不要修改数据库记录本身。
+3. 解压本包。以 V33 index.html 为界面和动效基准，核对现有生产入口中的短链接/数据加载逻辑。
+   - V33 的 publicCardURL()、copyCardLinkCN/EN()、shareViaCN/EN()、shareLinkCN/EN() 是需要核对的发送逻辑。若线上已启用短链，恢复线上 API、异步等待、错误处理及各渠道分享时使用的短链接。
+   - 收件人初始化目前从 script#saved 或 location.hash 的 #card= 数据读取。保留线上既有的短码路由、GET/数据注入或加载逻辑，并通过原有 validate() / state / receiver 初始化进入收件人模式。已有链接也必须能打开。
+   - “定制我的贺卡 / CREATE MY OWN CARD”应导航到生产站的制作入口，不携带原收件人的短码或 hash。
+   - 仅移植生产环境所需的分享、路由和初始化逻辑，保留 V33 的容器、ASSETS、UI、动画、语言、音乐、火漆选择等；尤其不要用旧 V24/V30 的动画函数覆盖 V32 的 restoreEnvelope()/stopPreview()/handoffCard()/unseal() 清理机制。
+4. 如有测试部署或预览环境，先部署合并后的文件到测试版本。仅将确认完成的入口文件及必需的既有项目文件发布到原项目，保留原域名和后端。
+5. 完成下列 QC 后再切换生产。如果任一项异常，先修正或回滚，不要发布不完整的新版本。
 
-## 3. 接口
+## V33 变动
+- 酒红、浅金、灰褐三套用户确认的信封已替换；封闭、翻盖、内衬、前袋及底层五个层级独立。
+- 原图自带的金色印章已分离，继续使用可选火漆，避免叠印。
+- 保留 Landing Page 粒子入场、封面圆弧切换、圆弧抽卡与竖版交叠淡入、轻微漂浮。
+- 保留 V32 的动画取消及状态清理修复。
 
-### POST /api/cards
+## 上线 QC（须在真实浏览器及手机端执行）
+- 首页能打开，CN/EN 切换正常；点击信封进入制作界面，音乐按设备浏览器的自动播放规则正常工作。
+- 全部三种信封的缩略图、闭合效果和打开内衬正确，火漆可更换，不叠印，不见白底或明显接缝。
+- 制作贺卡 → 信封选择 → 预览 → 返回编辑 → 更换信封/内容 → 再次预览 → 确认分享，测试至少两轮。
+- 在开信封、抽卡的中途点击返回编辑，确保无残影、失踪信封或交互锁死。
+- 检查抽卡遮挡、竖版回弹、打开/合上卡片的烟花状态，以及贺卡和信封漂浮。
+- 复制链接、微信、WhatsApp、Instagram、邮件分享等渠道保持线上既有功能；如生产已实现短链接，新链接应短且可在无痕窗口/另一设备打开；测试升级前已有的真实短链接。
+- 收件端正确显示文字、封面、内页、发送者名、贴纸、信封色和印章；点开信封、再点开贺卡均正常，定制按钮返回首页。
+- 保存分享图片，确认新信封和选择的火漆正常显示。
 
-- 请求体：`application/json`，即前端 `state` 加 `lang`。
-- 校验：同源 Origin（跨站写入返回 403）、`content-type` 必须为 JSON（415）、请求体 ≤ 16 KB（413）、严格白名单枚举与长度（400）。
-- 写入：ID 为 12 字节加密随机数的 Base64URL（16 字符），key = `card:<id>`，值形如
-  `{"schemaVersion":1,"createdAt":"…","card":{…}}`。
-- 成功：`201 {"id":"…","url":"https://<当前站点>/c/…"}`；所有响应均为 `Cache-Control: no-store`。
-- 错误码：403 跨站 / 413 过大 / 415 类型错误 / 429 本地限流 / 503 存储异常。不返回堆栈信息。
+## 验证范围
+本包已核对用户提供的 V33 原始入口、内嵌素材、三套信封分层和程序回归测试；真实浏览器视觉效果及线上短链功能尚需执行 agent 验证。本次没有对生产站进行改动。
 
-### GET /c/[id]
-
-- ID 格式非法 → 400；KV 未命中 → 404（提示“贺卡正在同步，请稍后重试”）；存储异常 → 503；静态资源异常 → 502。
-- 命中后读取根路径 `/` 的静态首页，将 `card` JSON 注入原有 `<script id="saved" type="application/json">` 节点（`<`、`>`、`&` 全部转义为 `\u003c` 等形式，杜绝 `</script>` 注入），不做跳转。
-- 响应头：`Content-Type: text/html; charset=utf-8`、`Cache-Control: private, no-store`、`X-Robots-Tag: noindex, nofollow`、`Referrer-Policy: no-referrer`。
-
-## 4. 前端接入点（仅改动以下函数）
-
-| 函数 | 改动 |
-|---|---|
-| `confirmPreview()` | 确认寄出时冻结 `state + lang` 快照并异步 `POST /api/cards`，成功后才 `go(5)`；生成中按钮禁用并显示双语提示；失败保留草稿可重试。 |
-| `publicCardURL()` | 只返回已成功创建且与当前快照一致的短链接，不再编码 `#card=`。 |
-| `copyCardLinkEN/CN()` | 统一读取已生成短链接；保留剪贴板降级与原有提示文案。 |
-| `shareViaEN/CN()` | WhatsApp 用 `wa.me` 拼短链接，邮件 `mailto` 正文用短链接，微信 / Instagram 复制短链接。 |
-| `shareLinkEN/CN()` | 遗留 `navigator.share` 通道改为使用同一短链接。 |
-| `go()` | 进入第 5 步时若快照无对应链接，后台预热生成，避免分享时等待网络。 |
-| `validate()` / `saved` / `receiver` | 未改动，旧 `#card=` 长链接继续兼容。 |
-
-快照匹配规则：链接与 `{state, lang}` 序列化结果绑定。返回编辑且内容变化后自动失效并重新生成新 ID，旧 ID 内容不受影响；内容未变化则复用同一链接，重复复制不产生新写入。
-
-## 5. 配额与限制
-
-- KV 免费额度：每天 1,000 次写入、100,000 次读取、1 GB 存储（以控制台与官方文档为准）。
-- 每次「确认寄出」只写入一次，重复复制/分享不写入。
-- KV 为最终一致性存储，跨地区读取可能延迟约 60 秒或更久，因此不存在 ID 时展示“同步中，请稍后重试”，不缓存 404。
-- `functions/api/cards.js` 内置 isolate 内存级限流（同 IP 每分钟 6 次），仅在单个 Worker 实例内有效，**不能替代** Cloudflare WAF / Rate Limiting 规则。生产环境建议在 Dashboard 为 `/api/cards` 配置免费限流规则；若账户免费套餐不支持该规则，则匿名写入无法被彻底保护，需向上游报告。
-- 短链接不是访问授权，知晓链接即可查看，属预期行为。
-- 未启用自动过期，数据保留时长由维护者决定。
-
-## 6. 部署与回滚
-
-1. 预览分支部署 → 检查 Functions 构建日志、`CARDS` 绑定、`POST /api/cards` 与 `GET /c/<id>` 响应。
-2. 通过 QC 后合并至生产分支，由 Pages 自动部署，域名保持 `december-post-alf.pages.dev`。
-3. 回滚：Cloudflare 项目 → Deployments → 选择上一版本 Rollback，或 revert 新提交。**不要删除 KV 数据**，已生成的贺卡链接需继续可用。
-
-## 7. 本地验证
-
-```bash
-npx wrangler pages dev . --kv CARDS
-```
-
-`--kv CARDS` 使用本地 KV 模拟，可直接验证创建与读取链路。
+原始入口 SHA-256：dbd3c0b62950ae6cf2c5e2bc5dede84e272305dd3e120522a924f52475bd4967
